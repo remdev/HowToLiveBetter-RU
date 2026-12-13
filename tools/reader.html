@@ -54,7 +54,13 @@ summary:hover,details[open] summary{color:var(--green)}
 dl{display:grid;grid-template-columns:125px 1fr;gap:8px 12px;font-size:16px}
 dt{color:var(--muted)}dd{margin:0}
 .refs{font-size:15px;margin-bottom:8px}
-#check{border:1px solid var(--line);border-radius:12px;padding:24px;background:white;margin:20px 0}
+#check,#tax{border:1px solid var(--line);border-radius:12px;padding:24px;background:white;margin:20px 0}
+#tax .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:16px}
+#tax label{display:flex;flex-direction:column;justify-content:space-between;gap:6px;font-size:15px}
+#tax input,#tax select{font-size:18px;border:1px solid #abbcb6;border-radius:8px;padding:10px;width:100%;background:white}
+#tax select{max-width:440px;font-size:16px}
+#tax output{display:block;color:var(--green);background:#edf6f1;border-radius:9px;padding:16px;margin-top:18px;font-variant-numeric:tabular-nums}
+#tax p{max-width:780px}
 #check label{display:flex;align-items:baseline;gap:10px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
 #check input{accent-color:var(--green);transform:scale(1.25);flex:none}
 .actions{flex-wrap:wrap;margin-top:15px}
@@ -75,7 +81,7 @@ dl{display:block}dt{font-weight:600;margin-top:12px}section{margin-top:30px}#che
 @page{size:A4;margin:16mm 18mm 19mm;@bottom-center{content:counter(page);font:10pt Arial;color:#516566}}
 @media print{
 body{padding:0;font:11pt/1.36 Arial;background:white}
-nav,.filters,.line,#check,.perma,summary::after,.legend,#empty,footer button{display:none!important}
+nav,.filters,.line,#check,#tax,.perma,summary::after,.legend,#empty,footer button{display:none!important}
 .print{display:block!important}
 header{padding:15mm 0 9mm}h1{font-size:38pt}.scene{display:block;width:35%}
 #toc{columns:2;column-gap:8mm;margin:6mm 0 0}
@@ -89,7 +95,7 @@ footer{break-inside:avoid}a{color:var(--green)}.grade{print-color-adjust:exact}
 <nav><span class="brand"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M2 5Q9 3 16 8Q23 3 30 5V26Q23 24 16 29Q9 24 2 26Z M16 8V29"/></svg>Справочник по жизни в РФ</span><button id="toggle" aria-expanded="false" aria-controls="check">Самопроверка</button></nav>
 <header>
 <div><h1>Как жить лучше <em>в России</em></h1>
-<p>35 глав и @@COUNT@@ советов о здоровье, деньгах, работе и семье. Выберите ситуацию и узнайте, что сделать сначала.</p></div>
+<p>@@SUMMARY@@ о здоровье, деньгах, налогах, работе и семье. Выберите ситуацию и узнайте, что сделать сначала.</p></div>
 <svg class="scene" viewBox="0 0 400 240" fill="none" aria-hidden="true">
 <circle cx="257" cy="94" r="77" fill="#f3bf64"/>
 <path d="M0 193Q75 134 172 150T400 146V217H0Z" fill="#c6dfd0"/>
@@ -117,7 +123,25 @@ footer{break-inside:avoid}a{color:var(--green)}.grade{print-color-adjust:exact}
 <select id="grade" aria-label="Основание"><option value="">Все основания</option><option value="A">A · Нормы</option><option value="B">B · Разъяснения</option><option value="C">C · Практика</option></select>
 </div>
 <div class="legend">A — закон или руководство · B — разъяснение или исследование · C — практический приём</div>
-<div class="line"><span id="count" aria-live="polite"></span><button id="reset">Сбросить фильтры</button></div>
+<div class="line"><span id="count" aria-live="polite"></span><a href="#ch-36">Налоговый календарь</a><button id="tax-toggle" aria-expanded="false" aria-controls="tax">Калькулятор вычета</button><button id="reset">Сбросить фильтры</button></div>
+<div id="tax" hidden>
+<h2>Сколько сэкономит новый платёж в 2026 году?</h2>
+<p>Для налогового резидента РФ с обычной зарплатой. Выберите вычет и замените пример своими суммами в рублях.</p>
+<label>Вид вычета<select id="tax-kind">
+<option value="150000">Социальные расходы</option>
+<option value="400000">ИИС-3 и долгосрочные сбережения</option>
+</select></label>
+<p id="social-note">Общий лимит — 150 000 ₽ на год. Включите, например, своё обучение, фитнес и обычное лечение. Исключите обучение детей, лечение с кодом 2 и благотворительность.</p>
+<p id="savings-note" hidden>Общий лимит — 400 000 ₽ на год. Сложите подходящие взносы на ИИС-3, по договорам ПДС, НПО и страхования жизни. Пример без повышенного лимита на детей и старого ИИС. Сначала проверьте условия договоров и даты закрытия.</p>
+<div class="fields">
+<label>Годовая зарплата до НДФЛ с учётом других вычетов<input id="salary" inputmode="numeric" value="2 500 000"></label>
+<label>Уже оплачено по выбранной группе за год<input id="spent" inputmode="numeric" value="130 000"></label>
+<label>Новый платёж до конца года<input id="payment" inputmode="numeric" value="50 000"></label>
+</div>
+<output aria-live="polite" for="tax-kind salary spent payment"></output>
+<p class="small">В первом поле не вычитайте суммы из двух других полей. Оценка показывает разницу в годовом налоге. Возврат зависит от уже удержанного НДФЛ. Расчёт выполняется на устройстве.</p>
+<a href="#c-36.3">Как считается налог</a> · <a href="#c-36.5">Когда разделить оплату</a> · <a href="#ch-37">Социальные расходы</a> · <a href="#c-39.7">Взносы</a> · <a href="#c-39.14">Повышенный лимит</a>
+</div>
 <p id="empty" hidden>Советов не найдено. Попробуйте часть слова или снимите фильтры.</p>
 <main>@@CONTENT@@</main>
 <footer><button onclick="window.print()">Распечатать книгу</button>
@@ -126,6 +150,40 @@ footer{break-inside:avoid}a{color:var(--green)}.grade{print-color-adjust:exact}
 <script>
 const $ = s => document.querySelector(s), all = s => [...document.querySelectorAll(s)];
 const search = $('input[type=search]'), chapter = $('#chapter'), grade = $('#grade');
+function salaryTax(base){
+  // Копейки округляем до целых рублей только после применения всех ставок.
+  const extra = threshold => Math.max(0,base-threshold);
+  return Math.round((13*base + 2*extra(2400000) + 3*extra(5000000)
+      + 2*extra(20000000) + 2*extra(50000000))/100);
+}
+function estimate(){
+  const limit=Number($('#tax-kind').value);
+  $('#social-note').hidden=limit!==150000;
+  $('#savings-note').hidden=limit!==400000;
+  const sums=all('#tax input').map(el=>el.value.replace(/\s/g,''));
+  const out=$('#tax output');
+  if(sums.some(v=>!/^\d{1,12}$/.test(v))){
+    out.textContent='Заполните все поля целыми неотрицательными суммами до 12 цифр.';
+    return;
+  }
+  const [income,spent,payment]=sums.map(Number);
+  const free=Math.max(0,limit-spent);
+  const base=Math.max(0,income-Math.min(limit,spent));
+  const used=Math.min(base,free,payment);
+  const rub=n=>n.toLocaleString('ru-RU')+' ₽';
+  const savings=salaryTax(base)-salaryTax(base-used);
+  out.textContent='Экономия на новом платеже — '+rub(savings)+'. Из платежа можно учесть '+rub(used)+'.';
+  if(payment>used){
+    out.textContent+=' Остаток без экономии в этом году — '+rub(payment-used)+'. Если договор позволяет, сравните с оплатой этой части в январе при наличии дохода и свободного лимита в 2027 году.';
+  }
+}
+$('#tax-toggle').onclick=()=>{
+  const box=$('#tax');
+  box.hidden=!box.hidden;
+  $('#tax-toggle').setAttribute('aria-expanded',String(!box.hidden));
+  if(!box.hidden){estimate();box.scrollIntoView({block:'nearest'});}
+};
+$('#tax').oninput=estimate;
 const clean = s => s.toLowerCase().replaceAll('ё','е');
 const sections = all('main section');
 const cards = all('details').map(d=>({d,text:clean(d.parentNode.querySelector('h2').textContent+' '+d.textContent)}));

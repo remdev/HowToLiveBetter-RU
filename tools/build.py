@@ -46,7 +46,17 @@ def read_chapter(path):
     return chapter
 
 
-def reader(chapters, checks):
+def counted(n, one, few, many):
+    word = many
+    if not 11 <= n % 100 <= 14:
+        if n % 10 == 1:
+            word = one
+        elif 2 <= n % 10 <= 4:
+            word = few
+    return f'{n} {word}'
+
+
+def reader(chapters, checks, summary):
     sections = []
     options = []
     toc = []
@@ -67,7 +77,7 @@ def reader(chapters, checks):
         sections.append(f'''<section id="ch-{c["num"]}"><h2>{name}</h2><p>{esc(c["question"])}</p>{''.join(cards)}</section>''')
     page = (ROOT / 'tools/reader.html').read_text()
     fields = dict(CONTENT='\n'.join(sections), OPTIONS=''.join(options), TOC=''.join(toc),
-                  VERSION=VERSION, COUNT=str(sum(len(c['cards']) for c in chapters)),
+                  VERSION=VERSION, SUMMARY=summary,
                   CHECKS=''.join(f'<label><input type="checkbox" value="{i}"><span>{esc(q)}</span></label>' for i,q in checks))
     for key, value in fields.items():
         page = page.replace('@@'+key+'@@', value)
@@ -94,8 +104,8 @@ def package():
 
 def main():
     chapters = [read_chapter(p) for p in sorted((ROOT / 'book').glob('*.md'))]
-    if [int(c['num']) for c in chapters] != list(range(1,36)):
-        raise ValueError('Ожидаются главы 01–35')
+    if not chapters or [c['num'] for c in chapters] != [f'{i:02}' for i in range(1,len(chapters)+1)]:
+        raise ValueError('Нумерация глав должна начинаться с 01 и идти без пропусков и повторов')
     cards = [x for c in chapters for x in c['cards']]
     checks = [line.split(' ', 1) for line in (ROOT / 'tools/checks.txt').read_text().splitlines()]
     if not {i for i,q in checks} <= {x['id'] for x in cards}:
@@ -112,14 +122,16 @@ def main():
             index.append('\t'.join([x['id'], c['title'], x['title'], x['grade'], 'book/'+c['file']]))
     (OUT / 'index.tsv').write_text('\n'.join(index)+'\n')
     readme = ROOT / 'README.md'
-    intro = f'**{len(chapters)} глав · {len(cards)} советов · {len(checks)} вопросов для самопроверки**\n\nВерсия {VERSION} · ' + ' · '.join(f'{g} — {stats[g]}' for g in 'ABC')
+    summary = counted(len(chapters), 'глава', 'главы', 'глав') + ' · ' + counted(len(cards), 'совет', 'совета', 'советов')
+    questions = counted(len(checks), 'вопрос', 'вопроса', 'вопросов')
+    intro = f'**{summary} · {questions} для самопроверки**\n\nВерсия {VERSION} · ' + ' · '.join(f'{g} — {stats[g]}' for g in 'ABC')
     text = readme.read_text()
     for key, body in [('stats', intro), ('toc', '\n'.join(toc))]:
         marker = f'<!-- {key} -->'
         before, _, after = text.split(marker)
         text = before + marker + '\n' + body + '\n' + marker + after
     readme.write_text(text)
-    reader(chapters, checks)
+    reader(chapters, checks, summary)
     build_editions(chapters, OUT)
     package()
     print(intro)

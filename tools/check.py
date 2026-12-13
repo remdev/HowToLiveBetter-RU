@@ -30,7 +30,8 @@ def main():
     paths = sorted((ROOT / 'book').glob('*.md'))
     chapters = [read_chapter(p) for p in paths]
     cards = [x for c in chapters for x in c['cards']]
-    assert len(chapters) == 35
+    assert len(chapters) >= 40 and guide.count('<section id="ch-') == len(chapters)
+    assert (ROOT / 'CLAUDE.md').is_symlink() and (ROOT / 'CLAUDE.md').samefile(ROOT / 'AGENTS.md')
     assert guide.count('<details id=') == len(cards)
     with (OUT / 'index.tsv').open() as f:
         rows = list(csv.reader(f, delimiter='\t'))[1:]

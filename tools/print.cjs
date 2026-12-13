@@ -13,7 +13,35 @@ const assert = require('node:assert/strict');
     page.on('pageerror', e => errors.push(e.message));
     await page.goto(file);
     const total = await page.locator('details').count();
-    assert.equal(await page.locator('main section').count(), 35);
+    const chapters = require('node:fs').readdirSync(path.resolve(__dirname,'../book')).filter(name=>name.endsWith('.md'));
+    assert.equal(await page.locator('main section').count(), chapters.length);
+    await page.locator('#chapter').selectOption('39');
+    await page.locator('input[type=search]').fill('ИИС-3');
+    assert.ok(await page.locator('details[id="c-39.5"]').isVisible());
+    await page.locator('#reset').click();
+    await page.locator('#tax-toggle').click();
+    const result = async () => (await page.locator('#tax output').innerText()).replace(/\s/g,'');
+    assert.match(await result(), /2600₽.*20000₽.*30000₽/);
+    await page.locator('#tax-kind').selectOption('400000');
+    assert.ok(await page.locator('#savings-note').isVisible());
+    await page.locator('#salary').fill('2 000 000');
+    await page.locator('#spent').fill('300000');
+    await page.locator('#payment').fill('200000');
+    assert.match(await result(), /13000₽.*100000₽.*100000₽/);
+    await page.locator('#tax-kind').selectOption('150000');
+    await page.locator('#salary').fill('2500000');
+    await page.locator('#spent').fill('0');
+    await page.locator('#payment').fill('150000');
+    assert.match(await result(), /21500₽/);
+    for (const [base,saved] of [[0,0],[10000,1300],[6000000,27000],[21000000,30000],[51000000,33000]]){
+      await page.locator('#salary').fill(String(base));
+      assert.ok((await result()).includes('—'+saved+'₽.'));
+    }
+    await page.locator('#spent').fill('150000');
+    assert.match(await result(), /—0₽/);
+    await page.locator('#spent').fill('-1');
+    assert.match(await result(), /Заполните/);
+    await page.locator('#tax-toggle').click();
     await page.locator('input[type=search]').fill('заёмщик');
     assert.ok(await page.locator('details:visible').count() > 0);
     await page.locator('input[type=search]').fill('05.4');
@@ -44,6 +72,16 @@ const assert = require('node:assert/strict');
       if (process.env.PREVIEW_DIR) {
         await page.screenshot({path:path.join(process.env.PREVIEW_DIR,'guide-'+width+'.png')});
       }
+      await page.locator('#tax-toggle').click();
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'calculator overflow '+width);
+      await page.locator('#tax-kind').selectOption('400000');
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'savings overflow '+width);
+      await page.locator('#tax-kind').selectOption('150000');
+      if (process.env.PREVIEW_DIR && width===390) {
+        await page.locator('#tax').screenshot({path:path.join(process.env.PREVIEW_DIR,'tax-390.png')});
+      }
+      await page.locator('#tax-toggle').click();
+      await page.evaluate(()=>window.scrollTo(0,0));
     }
     await page.setViewportSize({width:1280,height:900});
     assert.deepEqual(errors,[]);
