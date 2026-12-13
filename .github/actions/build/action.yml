@@ -1,0 +1,23 @@
+name: Сборка и проверка справочника
+description: Подготавливает проверенные файлы в downloads/ для текущего коммита.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: '3.12'
+    - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      with:
+        node-version: '24'
+        package-manager-cache: false
+    - name: Установить Playwright и Chromium
+      shell: bash
+      run: |
+        npm ci --ignore-scripts --no-audit --no-fund
+        npx playwright install --with-deps --only-shell chromium
+    - name: Собрать книгу и проверить все форматы
+      shell: bash
+      run: npm run build
+    - name: Проверить актуальность оглавления и статистики
+      shell: bash
+      run: git diff --exit-code -- README.md
