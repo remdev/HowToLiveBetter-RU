@@ -19,7 +19,23 @@ const assert = require('node:assert/strict');
     await page.locator('input[type=search]').fill('ИИС-3');
     assert.ok(await page.locator('details[id="c-39.5"]').isVisible());
     await page.locator('#reset').click();
+    await page.locator('#care-toggle').click();
+    const care = async () => (await page.locator('#care output').innerText()).replace(/\s/g,'');
+    assert.match(await care(), /47908₽.*152308₽.*23954₽.*128354₽.*отец,усемьина23954₽/);
+    await page.locator('#dad-net').fill('52 200');
+    assert.match(await care(), /100108₽.*мать,усемьина28246₽/);
+    await page.locator('#dad-net').fill('104400');
+    for (const id of ['dad24','dad25','mom24','mom25']){
+      await page.locator('#'+id).fill('3000000');
+    }
+    assert.match(await care(), /82908₽.*Бюджетсемьиодинаков/);
+    await page.locator('#mom24').fill('0');
+    await page.locator('#mom25').fill('0');
+    assert.match(await care(), /Матери—10837₽/);
+    await page.locator('#dad25').fill('');
+    assert.match(await care(), /Заполните/);
     await page.locator('#tax-toggle').click();
+    assert.ok(await page.locator('#care').isHidden());
     const result = async () => (await page.locator('#tax output').innerText()).replace(/\s/g,'');
     assert.match(await result(), /2600₽.*20000₽.*30000₽/);
     await page.locator('#tax-kind').selectOption('400000');
@@ -81,6 +97,12 @@ const assert = require('node:assert/strict');
         await page.locator('#tax').screenshot({path:path.join(process.env.PREVIEW_DIR,'tax-390.png')});
       }
       await page.locator('#tax-toggle').click();
+      await page.locator('#care-toggle').click();
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'care overflow '+width);
+      if (process.env.PREVIEW_DIR && width===390) {
+        await page.locator('#care').screenshot({path:path.join(process.env.PREVIEW_DIR,'care-390.png')});
+      }
+      await page.locator('#care-toggle').click();
       await page.evaluate(()=>window.scrollTo(0,0));
     }
     await page.setViewportSize({width:1280,height:900});

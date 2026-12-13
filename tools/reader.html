@@ -54,13 +54,16 @@ summary:hover,details[open] summary{color:var(--green)}
 dl{display:grid;grid-template-columns:125px 1fr;gap:8px 12px;font-size:16px}
 dt{color:var(--muted)}dd{margin:0}
 .refs{font-size:15px;margin-bottom:8px}
-#check,#tax{border:1px solid var(--line);border-radius:12px;padding:24px;background:white;margin:20px 0}
-#tax .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:16px}
-#tax label{display:flex;flex-direction:column;justify-content:space-between;gap:6px;font-size:15px}
-#tax input,#tax select{font-size:18px;border:1px solid #abbcb6;border-radius:8px;padding:10px;width:100%;background:white}
+#check,.calculator{border:1px solid var(--line);border-radius:12px;padding:24px;background:white;margin:20px 0}
+.calculator .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:16px}
+.calculator label{display:flex;flex-direction:column;justify-content:space-between;gap:6px;font-size:15px}
+.calculator input,.calculator select{font-size:18px;border:1px solid #abbcb6;border-radius:8px;padding:10px;width:100%;background:white}
+.calculator fieldset{margin:0;min-width:0;padding:14px;border:1px solid var(--line);border-radius:10px}
+.calculator legend{font-weight:600;color:var(--green)}
+.calculator label+label{margin-top:10px}
 #tax select{max-width:440px;font-size:16px}
-#tax output{display:block;color:var(--green);background:#edf6f1;border-radius:9px;padding:16px;margin-top:18px;font-variant-numeric:tabular-nums}
-#tax p{max-width:780px}
+.calculator output{display:block;color:var(--green);background:#edf6f1;border-radius:9px;padding:16px;margin-top:18px;font-variant-numeric:tabular-nums;white-space:pre-line}
+.calculator p{max-width:780px}
 #check label{display:flex;align-items:baseline;gap:10px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
 #check input{accent-color:var(--green);transform:scale(1.25);flex:none}
 .actions{flex-wrap:wrap;margin-top:15px}
@@ -76,12 +79,12 @@ body{padding:0 5%;font-size:16px}nav{font-size:13px;gap:7px}.brand{gap:6px}.bran
 nav button{padding:7px 10px}header{padding:28px 0 24px}header>div{max-width:100%}.scene{display:none}
 h1{font-size:46px}.filters{grid-template-columns:1fr 1fr;gap:8px}.search{grid-column:span 2}.filters>*{height:46px;padding:0 8px}.filters .search{padding:0}.search svg{top:12px}
 summary{font-size:16px;grid-template-columns:37px 1fr auto 16px;gap:8px;padding:15px 0}.id{font-size:13px}.body{margin:0 0 22px}.grade{font-size:12px;padding:3px 6px}
-dl{display:block}dt{font-weight:600;margin-top:12px}section{margin-top:30px}#check{padding:16px}
+dl{display:block}dt{font-weight:600;margin-top:12px}section{margin-top:30px}#check,.calculator{padding:16px}
 }
 @page{size:A4;margin:16mm 18mm 19mm;@bottom-center{content:counter(page);font:10pt Arial;color:#516566}}
 @media print{
 body{padding:0;font:11pt/1.36 Arial;background:white}
-nav,.filters,.line,#check,#tax,.perma,summary::after,.legend,#empty,footer button{display:none!important}
+nav,.filters,.line,#check,.calculator,.perma,summary::after,.legend,#empty,footer button{display:none!important}
 .print{display:block!important}
 header{padding:15mm 0 9mm}h1{font-size:38pt}.scene{display:block;width:35%}
 #toc{columns:2;column-gap:8mm;margin:6mm 0 0}
@@ -123,8 +126,28 @@ footer{break-inside:avoid}a{color:var(--green)}.grade{print-color-adjust:exact}
 <select id="grade" aria-label="Основание"><option value="">Все основания</option><option value="A">A · Нормы</option><option value="B">B · Разъяснения</option><option value="C">C · Практика</option></select>
 </div>
 <div class="legend">A — закон или руководство · B — разъяснение или исследование · C — практический приём</div>
-<div class="line"><span id="count" aria-live="polite"></span><a href="#ch-36">Налоговый календарь</a><button id="tax-toggle" aria-expanded="false" aria-controls="tax">Калькулятор вычета</button><button id="reset">Сбросить фильтры</button></div>
-<div id="tax" hidden>
+<div class="line"><span id="count" aria-live="polite"></span><button id="care-toggle" aria-expanded="false" aria-controls="care">Калькулятор пособия</button><a href="#ch-36">Налоговый календарь</a><button id="tax-toggle" aria-expanded="false" aria-controls="tax">Калькулятор вычета</button><button id="reset">Сбросить фильтры</button></div>
+<div class="calculator" id="care" hidden>
+<h2>Кому оформить пособие до полутора лет?</h2>
+<p>Пример для одного ребёнка при начале отпуска в 2026 году. Сравните два варианта за полный месяц после выхода на работу. В каждом варианте укажите годовой заработок получателя до НДФЛ, с которого начислялись страховые взносы.</p>
+<div class="fields">
+<fieldset><legend>Пособие получает отец</legend>
+<label>Заработок отца за 2024 год, ₽<input id="dad24" inputmode="numeric" value="1 440 000"></label>
+<label>Заработок отца за 2025 год, ₽<input id="dad25" inputmode="numeric" value="1 440 000"></label>
+<label>Зарплаты семьи за месяц на руки, ₽<input id="dad-net" inputmode="numeric" value="104 400"></label>
+</fieldset>
+<fieldset><legend>Пособие получает мать</legend>
+<label>Заработок матери за 2024 год, ₽<input id="mom24" inputmode="numeric" value="720 000"></label>
+<label>Заработок матери за 2025 год, ₽<input id="mom25" inputmode="numeric" value="720 000"></label>
+<label>Зарплаты семьи за месяц на руки, ₽<input id="mom-net" inputmode="numeric" value="104 400"></label>
+</fieldset>
+</div>
+<p class="small">В примере в обоих вариантах работает отец, мать в отпуске. Если останется дома отец, в первом варианте укажите только зарплату работающей матери. Не включайте пособие в зарплату.</p>
+<output aria-live="polite" for="dad24 dad25 dad-net mom24 mom25 mom-net"></output>
+<p class="small">Оценка в целых рублях для полной ставки, без районных коэффициентов, исключаемых дней и замены лет. Если были больничные или другие отпуска по уходу, уточните расчёт в бухгалтерии. Расходы на присмотр и первый неполный месяц считайте отдельно. Оформление отпуска требует фактического ухода.</p>
+<a href="#c-18.6">Формула</a> · <a href="#c-18.10">Выход на работу</a> · <a href="#c-18.11">Отпуск матери</a> · <a href="#c-18.14">Пособие уже назначили</a>
+</div>
+<div class="calculator" id="tax" hidden>
 <h2>Сколько сэкономит новый платёж в 2026 году?</h2>
 <p>Для налогового резидента РФ с обычной зарплатой. Выберите вычет и замените пример своими суммами в рублях.</p>
 <label>Вид вычета<select id="tax-kind">
@@ -150,6 +173,33 @@ footer{break-inside:avoid}a{color:var(--green)}.grade{print-color-adjust:exact}
 <script>
 const $ = s => document.querySelector(s), all = s => [...document.querySelectorAll(s)];
 const search = $('input[type=search]'), chapter = $('#chapter'), grade = $('#grade');
+const rub=n=>n.toLocaleString('ru-RU')+' ₽';
+function amounts(box){
+  const sums=all(box+' input').map(el=>el.value.replace(/\s/g,''));
+  if(sums.some(v=>!/^\d{1,12}$/.test(v))){
+    $(box+' output').textContent='Заполните все поля целыми неотрицательными суммами до 12 цифр.';
+    return null;
+  }
+  return sums.map(Number);
+}
+function careEstimate(){
+  const values=amounts('#care');
+  if(!values)return;
+  const [dad24,dad25,dadNet,mom24,mom25,momNet]=values;
+  function allowance(y24,y25){
+    const earned=Math.min(y24,2225000)+Math.min(y25,2759000);
+    return Math.round(Math.max(10837.20,earned/731*30.4*0.4));
+  }
+  const dad=allowance(dad24,dad25),mom=allowance(mom24,mom25);
+  const difference=dadNet+dad-momNet-mom;
+  const verdict=difference===0?'Бюджет семьи одинаков в обоих вариантах.':
+    'Если пособие получает '+(difference>0?'отец':'мать')+', у семьи на '+rub(Math.abs(difference))+' больше за полный месяц.';
+  $('#care output').textContent=[
+    'Отцу — '+rub(dad)+'. Вместе с зарплатами — '+rub(dadNet+dad)+'.',
+    'Матери — '+rub(mom)+'. Вместе с зарплатами — '+rub(momNet+mom)+'.',
+    verdict
+  ].join('\n');
+}
 function salaryTax(base){
   // Копейки округляем до целых рублей только после применения всех ставок.
   const extra = threshold => Math.max(0,base-threshold);
@@ -160,30 +210,31 @@ function estimate(){
   const limit=Number($('#tax-kind').value);
   $('#social-note').hidden=limit!==150000;
   $('#savings-note').hidden=limit!==400000;
-  const sums=all('#tax input').map(el=>el.value.replace(/\s/g,''));
+  const sums=amounts('#tax');
+  if(!sums)return;
   const out=$('#tax output');
-  if(sums.some(v=>!/^\d{1,12}$/.test(v))){
-    out.textContent='Заполните все поля целыми неотрицательными суммами до 12 цифр.';
-    return;
-  }
-  const [income,spent,payment]=sums.map(Number);
+  const [income,spent,payment]=sums;
   const free=Math.max(0,limit-spent);
   const base=Math.max(0,income-Math.min(limit,spent));
   const used=Math.min(base,free,payment);
-  const rub=n=>n.toLocaleString('ru-RU')+' ₽';
   const savings=salaryTax(base)-salaryTax(base-used);
   out.textContent='Экономия на новом платеже — '+rub(savings)+'. Из платежа можно учесть '+rub(used)+'.';
   if(payment>used){
     out.textContent+=' Остаток без экономии в этом году — '+rub(payment-used)+'. Если договор позволяет, сравните с оплатой этой части в январе при наличии дохода и свободного лимита в 2027 году.';
   }
 }
-$('#tax-toggle').onclick=()=>{
-  const box=$('#tax');
-  box.hidden=!box.hidden;
-  $('#tax-toggle').setAttribute('aria-expanded',String(!box.hidden));
-  if(!box.hidden){estimate();box.scrollIntoView({block:'nearest'});}
-};
-$('#tax').oninput=estimate;
+for(const [id,calculate] of [['care',careEstimate],['tax',estimate]]){
+  const box=$('#'+id);
+  box.oninput=calculate;
+  $('#'+id+'-toggle').onclick=()=>{
+    const opening=box.hidden;
+    for(const panel of all('.calculator')){
+      panel.hidden=panel!==box||!opening;
+      $('#'+panel.id+'-toggle').setAttribute('aria-expanded',String(!panel.hidden));
+    }
+    if(opening){calculate();box.scrollIntoView({block:'nearest'});}
+  };
+}
 const clean = s => s.toLowerCase().replaceAll('ё','е');
 const sections = all('main section');
 const cards = all('details').map(d=>({d,text:clean(d.parentNode.querySelector('h2').textContent+' '+d.textContent)}));
