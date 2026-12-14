@@ -19,7 +19,31 @@ const assert = require('node:assert/strict');
     await page.locator('input[type=search]').fill('ИИС-3');
     assert.ok(await page.locator('details[id="c-39.5"]').isVisible());
     await page.locator('#reset').click();
+    await page.locator('#loan-toggle').click();
+    const loan = async () => (await page.locator('#loan').innerText()).replace(/\s/g,'');
+    assert.match(await loan(), /19616₽.*206191₽.*87123₽.*27мес.*119069₽.*41238₽.*36мес.*164953₽.*15693₽.*3923₽/);
+    await page.locator('#prepayment').fill('50 000');
+    assert.match(await loan(), /47999₽.*32мес.*20619₽/);
+    await page.locator('#prepayment').fill('100000');
+    await page.locator('#loan-rate').fill('18,5');
+    assert.match(await loan(), /63080₽.*28мес.*31053₽/);
+    await page.locator('#loan-rate').fill('0');
+    assert.match(await loan(), /0₽экономии.*29мес.*0₽экономии.*36мес/);
+    await page.locator('#loan-months').fill('1');
+    assert.match(await loan(), /Одинплатёж—400000₽/);
+    await page.locator('#loan-months').fill('0');
+    assert.match(await loan(), /Введитесрок/);
+    await page.locator('#loan-months').fill('36');
+    await page.locator('#loan-rate').fill('24');
+    await page.locator('#prepayment').fill('500000');
+    assert.match(await loan(), /полномпогашении.*206191₽/);
+    await page.locator('#prepayment').fill('500001');
+    assert.match(await loan(), /Укажитеположительный/);
+    assert.ok(await page.locator('#loan .comparison').isHidden());
+    await page.locator('#prepayment').fill('0');
+    assert.match(await loan(), /Введитевзнос/);
     await page.locator('#care-toggle').click();
+    assert.ok(await page.locator('#loan').isHidden());
     const care = async () => (await page.locator('#care output').innerText()).replace(/\s/g,'');
     assert.match(await care(), /47908₽.*152308₽.*23954₽.*128354₽.*отец,усемьина23954₽/);
     await page.locator('#dad-net').fill('52 200');
@@ -103,6 +127,12 @@ const assert = require('node:assert/strict');
         await page.locator('#care').screenshot({path:path.join(process.env.PREVIEW_DIR,'care-390.png')});
       }
       await page.locator('#care-toggle').click();
+      await page.locator('#loan-toggle').click();
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'loan overflow '+width);
+      if (process.env.PREVIEW_DIR && width===390) {
+        await page.locator('#loan').screenshot({path:path.join(process.env.PREVIEW_DIR,'loan-390.png')});
+      }
+      await page.locator('#loan-toggle').click();
       await page.evaluate(()=>window.scrollTo(0,0));
     }
     await page.setViewportSize({width:1280,height:900});

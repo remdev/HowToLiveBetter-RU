@@ -64,6 +64,12 @@ dt{color:var(--muted)}dd{margin:0}
 #tax select{max-width:440px;font-size:16px}
 .calculator output{display:block;color:var(--green);background:#edf6f1;border-radius:9px;padding:16px;margin-top:18px;font-variant-numeric:tabular-nums;white-space:pre-line}
 .calculator p{max-width:780px}
+#loan .fields{grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr))}
+#loan .fields label{margin:0}
+#loan .comparison{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px;margin:14px 0}
+#loan .comparison p{margin:0;padding:16px;border:1px solid var(--line);border-radius:10px;font-size:15px}
+#loan .comparison strong{display:block;color:var(--green);font-size:21px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#loan .comparison span{display:block}
 #check label{display:flex;align-items:baseline;gap:10px;padding:10px 0;border-top:1px solid var(--line);cursor:pointer}
 #check input{accent-color:var(--green);transform:scale(1.25);flex:none}
 .actions{flex-wrap:wrap;margin-top:15px}
@@ -126,7 +132,24 @@ footer{break-inside:avoid}a{color:var(--green)}.grade{print-color-adjust:exact}
 <select id="grade" aria-label="Основание"><option value="">Все основания</option><option value="A">A · Нормы</option><option value="B">B · Разъяснения</option><option value="C">C · Практика</option></select>
 </div>
 <div class="legend">A — закон или руководство · B — разъяснение или исследование · C — практический приём</div>
-<div class="line"><span id="count" aria-live="polite"></span><button id="care-toggle" aria-expanded="false" aria-controls="care">Калькулятор пособия</button><a href="#ch-36">Налоговый календарь</a><button id="tax-toggle" aria-expanded="false" aria-controls="tax">Калькулятор вычета</button><button id="reset">Сбросить фильтры</button></div>
+<div class="line"><span id="count" aria-live="polite"></span><button id="loan-toggle" aria-expanded="false" aria-controls="loan">Досрочное погашение</button><button id="care-toggle" aria-expanded="false" aria-controls="care">Калькулятор пособия</button><a href="#ch-36">Налоговый календарь</a><button id="tax-toggle" aria-expanded="false" aria-controls="tax">Калькулятор вычета</button><button id="reset">Сбросить фильтры</button></div>
+<div class="calculator" id="loan" hidden>
+<h2>Сократить срок или уменьшить платёж?</h2>
+<p>Для кредита с равными ежемесячными платежами и фиксированной ставкой. Введите остаток сразу после планового платежа и сумму, которая сегодня пойдёт в основной долг.</p>
+<div class="fields">
+<label>Остаток долга, ₽<input id="principal" inputmode="numeric" value="500 000"></label>
+<label>Ставка годовых, %<input id="loan-rate" inputmode="decimal" value="24"></label>
+<label>Осталось месяцев<input id="loan-months" inputmode="numeric" value="36"></label>
+<label>Досрочный взнос, ₽<input id="prepayment" inputmode="numeric" value="100 000"></label>
+</div>
+<output aria-live="polite" for="principal loan-rate loan-months prepayment"></output>
+<div class="comparison">
+<p>Сократить срок<strong id="term-saving"></strong><span id="term-plan"></span></p>
+<p>Уменьшить платёж<strong id="payment-saving"></strong><span id="payment-plan"></span></p>
+</div>
+<p class="small">Модель делит годовую ставку на 12. Последний платёж может быть меньше. Все суммы округлены до рубля. Страховка, комиссии, просрочки, точные даты и доход от альтернативного размещения денег в расчёт не входят. Сверьте результат с графиком банка.</p>
+<a href="#c-05.9">Когда платить</a> · <a href="#c-05.11">Как сохранить гибкость</a> · <a href="#c-05.14">Возврат страховки</a>
+</div>
 <div class="calculator" id="care" hidden>
 <h2>Кому оформить пособие до полутора лет?</h2>
 <p>Пример для одного ребёнка при начале отпуска в 2026 году. Сравните два варианта за полный месяц после выхода на работу. В каждом варианте укажите годовой заработок получателя до НДФЛ, с которого начислялись страховые взносы.</p>
@@ -174,6 +197,49 @@ footer{break-inside:avoid}a{color:var(--green)}.grade{print-color-adjust:exact}
 const $ = s => document.querySelector(s), all = s => [...document.querySelectorAll(s)];
 const search = $('input[type=search]'), chapter = $('#chapter'), grade = $('#grade');
 const rub=n=>n.toLocaleString('ru-RU')+' ₽';
+function loanEstimate(){
+  const [balance,rate,period,extra]=all('#loan input').map(el=>el.value.trim());
+  const out=$('#loan output'),plans=$('#loan .comparison');
+  plans.hidden=true;
+  const money=s=>/^\d{1,12}$/.test(s.replace(/\s/g,''))?Number(s.replace(/\s/g,'')):NaN;
+  const debt=money(balance),paid=money(extra),n=Number(period);
+  const annual=Number(rate.replace(',','.'));
+  if(!(debt>0) || !(paid>=0 && paid<=debt)){
+    out.textContent='Укажите положительный остаток и взнос от нуля до суммы долга в целых рублях.';
+    return;
+  }
+  if(!/^\d{1,3}$/.test(period)||n<1||n>600||!/^\d{1,3}([.,]\d{1,4})?$/.test(rate)||annual>100){
+    out.textContent='Введите срок от 1 до 600 месяцев и ставку от 0 до 100% с точностью до четырёх знаков после запятой.';
+    return;
+  }
+  const r=annual/1200;
+  const factor=r?r/(-Math.expm1(-n*Math.log1p(r))):1/n;
+  const payment=debt*factor,original=Math.max(0,n*payment-debt);
+  const remaining=debt-paid,smaller=remaining*factor;
+  const fmt=v=>rub(Math.max(0,Math.round(v)));
+  const unchanged='По исходному графику платёж — '+fmt(payment)+', будущие проценты — '+fmt(original)+'.';
+  if(!paid || !remaining){
+    out.textContent=unchanged+(paid?' При полном погашении сегодня экономия на процентах — '+fmt(original)+'. Уточните сумму закрытия у банка.':' Введите взнос, чтобы сравнить варианты.');
+    return;
+  }
+  // При неизменном аннуитете доля основного долга растёт в (1+r) раз каждый месяц.
+  let chunk=payment*Math.exp(-n*Math.log1p(r))+paid*r;
+  let rest=remaining,months=0,interest=0;
+  while(months<n && rest>0.000001){
+    interest+=rest*r;
+    rest-=chunk;
+    chunk*=1+r;
+    months++;
+  }
+  const lowerInterest=Math.max(0,n*smaller-remaining);
+  out.textContent=unchanged+' После взноса останется '+fmt(remaining)+' долга.';
+  $('#term-saving').textContent=fmt(original-interest)+' экономии';
+  $('#term-plan').textContent=months+' мес. · Проценты за срок — '+fmt(interest)+'. '+
+    (months===1?'Один платёж — '+fmt(remaining*(1+r))+'.':'Платёж — '+fmt(payment)+'.');
+  $('#payment-saving').textContent=fmt(original-lowerInterest)+' экономии';
+  $('#payment-plan').textContent=n+' мес. · Проценты за срок — '+fmt(lowerInterest)+'. Платёж — '+fmt(smaller)+' (меньше на '+fmt(payment-smaller)+').';
+  plans.hidden=false;
+}
 function amounts(box){
   const sums=all(box+' input').map(el=>el.value.replace(/\s/g,''));
   if(sums.some(v=>!/^\d{1,12}$/.test(v))){
@@ -223,7 +289,7 @@ function estimate(){
     out.textContent+=' Остаток без экономии в этом году — '+rub(payment-used)+'. Если договор позволяет, сравните с оплатой этой части в январе при наличии дохода и свободного лимита в 2027 году.';
   }
 }
-for(const [id,calculate] of [['care',careEstimate],['tax',estimate]]){
+for(const [id,calculate] of [['loan',loanEstimate],['care',careEstimate],['tax',estimate]]){
   const box=$('#'+id);
   box.oninput=calculate;
   $('#'+id+'-toggle').onclick=()=>{
