@@ -10,8 +10,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: check-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: check-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   build:
@@ -22,3 +22,31 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/build
+      - name: Подготовить веб-версию
+        id: site
+        if: github.repository == 'remdev/HowToLiveBetter-RU' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        run: |
+          mkdir "$RUNNER_TEMP/guide-pages"
+          cp downloads/index.html downloads/selfcheck.html "$RUNNER_TEMP/guide-pages/"
+      - name: Передать сайт для публикации
+        if: steps.site.outcome == 'success'
+        uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
+        with:
+          path: ${{ runner.temp }}/guide-pages
+          retention-days: 1
+
+  deploy:
+    name: Опубликовать книгу на GitHub Pages
+    needs: build
+    if: github.repository == 'remdev/HowToLiveBetter-RU' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

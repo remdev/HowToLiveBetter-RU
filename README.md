@@ -11,7 +11,7 @@
 <!-- stats -->
 
 <!-- repo-only -->
-**[Читать по главам](#все-главы) · [Скачать релиз](https://github.com/remdev/HowToLiveBetter-RU/releases/latest) · [Установить скилл](skills/life-decision-guide/README.md)**
+**[Читать онлайн](https://remdev.github.io/HowToLiveBetter-RU/) · [Самопроверка](https://remdev.github.io/HowToLiveBetter-RU/#check) · [Все главы](#все-главы) · [Скачать релиз](https://github.com/remdev/HowToLiveBetter-RU/releases/latest) · [Установить скилл](skills/life-decision-guide/README.md)**
 
 ## Как скачать
 
@@ -46,7 +46,7 @@
 При пятидневке в 2027 году отпуск 1–3 ноября и отпуск 1–7 ноября дают одинаковый отдых с 30 октября по 7 ноября. Первый вариант сохраняет три дня отпуска, второй увеличивает отпускные. В [памятке с датами и расчётами](docs/vacation.md) есть два плана на год и образцы заявлений. В [главе 19](book/19-work.md) ещё два способа проверить свои выплаты после годовой премии и повышения окладов.
 
 <!-- repo-only -->
-В [офлайн-версии HTML](https://github.com/remdev/HowToLiveBetter-RU/releases/latest/download/index.html) выберите «Отпуск 2027» и сравните две пары дат при своём окладе.
+Сравните даты при своём окладе в [калькуляторе «Отпуск 2027»](https://remdev.github.io/HowToLiveBetter-RU/#leave). Он работает и в [офлайн-версии HTML](https://github.com/remdev/HowToLiveBetter-RU/releases/latest/download/index.html).
 <!-- /repo-only -->
 
 ## Как платить меньше процентов по кредиту
