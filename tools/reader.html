@@ -65,6 +65,10 @@ dt{color:var(--muted)}dd{margin:0}
 .calculator output{display:block;color:var(--green);background:#edf6f1;border-radius:9px;padding:16px;margin-top:18px;font-variant-numeric:tabular-nums;white-space:pre-line}
 .calculator p{max-width:780px}
 #loan .fields{grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr))}
+#leave .fields{margin-top:16px}
+#leave input{min-width:0}
+#leave .breakdown{font-size:15px;white-space:pre-line;font-variant-numeric:tabular-nums;margin:12px 0 0}
+#leave .breakdown:empty{display:none}
 #loan .fields label{margin:0}
 #loan .comparison{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,245px),1fr));gap:12px;margin:14px 0}
 #loan .comparison p{margin:0;padding:16px;border:1px solid var(--line);border-radius:10px;font-size:15px}
@@ -132,7 +136,29 @@ footer{break-inside:avoid}a{color:var(--green)}.grade{print-color-adjust:exact}
 <select id="grade" aria-label="Основание"><option value="">Все основания</option><option value="A">A · Нормы</option><option value="B">B · Разъяснения</option><option value="C">C · Практика</option></select>
 </div>
 <div class="legend">A — закон или руководство · B — разъяснение или исследование · C — практический приём</div>
-<div class="line"><span id="count" aria-live="polite"></span><button id="loan-toggle" aria-expanded="false" aria-controls="loan">Досрочное погашение</button><button id="care-toggle" aria-expanded="false" aria-controls="care">Калькулятор пособия</button><a href="#ch-36">Налоговый календарь</a><button id="tax-toggle" aria-expanded="false" aria-controls="tax">Калькулятор вычета</button><button id="reset">Сбросить фильтры</button></div>
+<div class="line"><span id="count" aria-live="polite"></span><button id="leave-toggle" aria-expanded="false" aria-controls="leave">Отпуск 2027</button><button id="loan-toggle" aria-expanded="false" aria-controls="loan">Досрочное погашение</button><button id="care-toggle" aria-expanded="false" aria-controls="care">Калькулятор пособия</button><a href="#ch-36">Налоговый календарь</a><button id="tax-toggle" aria-expanded="false" aria-controls="tax">Калькулятор вычета</button><button id="reset">Сбросить фильтры</button></div>
+<div class="calculator" id="leave" hidden>
+<h2>Когда взять отпуск в 2027 году?</h2>
+<p>Сравните два варианта для пятидневки с выходными в субботу и воскресенье. Укажите даты из заявления. Соседние выходные и праздники добавятся к отдыху автоматически.</p>
+<label>Оклад до НДФЛ, ₽ в месяц<input id="salary-month" inputmode="decimal" value="120 000"></label>
+<div class="fields">
+<fieldset><legend>Вариант А</legend>
+<label>Первый день отпуска<input type="date" min="2027-01-01" max="2027-12-31" value="2027-11-01"></label>
+<label>Последний день включительно<input type="date" min="2027-01-01" max="2027-12-31" value="2027-11-03"></label>
+<label>Средний дневной заработок, ₽<input inputmode="decimal" placeholder="По окладу"></label>
+<p class="breakdown"></p>
+</fieldset>
+<fieldset><legend>Вариант Б</legend>
+<label>Первый день отпуска<input type="date" min="2027-01-01" max="2027-12-31" value="2027-11-01"></label>
+<label>Последний день включительно<input type="date" min="2027-01-01" max="2027-12-31" value="2027-11-07"></label>
+<label>Средний дневной заработок, ₽<input inputmode="decimal" placeholder="По окладу"></label>
+<p class="breakdown"></p>
+</fieldset>
+</div>
+<output aria-live="polite"></output>
+<p class="small">Суммы до НДФЛ округлены до рубля. Пустое поле среднего означает оклад ÷ 29,3. Это оценка для 12 полностью отработанных месяцев при постоянном окладе без премий. Точный средний для каждой даты уточните в бухгалтерии. Оклад считается по рабочим дням. Учитываем только федеральный календарь в границах 2027 года.</p>
+<a href="#c-19.8">Ноябрь и май</a> · <a href="#c-19.9">План на 28 дней</a> · <a href="#c-19.11">Годовая премия</a>
+</div>
 <div class="calculator" id="loan" hidden>
 <h2>Сократить срок или уменьшить платёж?</h2>
 <p>Для кредита с равными ежемесячными платежами и фиксированной ставкой. Введите остаток сразу после планового платежа и сумму, которая сегодня пойдёт в основной долг.</p>
@@ -197,6 +223,67 @@ footer{break-inside:avoid}a{color:var(--green)}.grade{print-color-adjust:exact}
 const $ = s => document.querySelector(s), all = s => [...document.querySelectorAll(s)];
 const search = $('input[type=search]'), chapter = $('#chapter'), grade = $('#grade');
 const rub=n=>n.toLocaleString('ru-RU')+' ₽';
+// Ст. 112 ТК РФ и постановление Правительства РФ № 1187 от 17.09.2026.
+// Перенесённый выходной входит в отпуск. Нерабочий праздник исключается.
+const holidays2027=new Set(['01-01','01-02','01-03','01-04','01-05','01-06','01-07','01-08',
+  '02-23','03-08','05-01','05-09','06-12','11-04']);
+const daysOff2027=new Set(['02-22','05-03','05-10','06-14','11-05','12-31']);
+const workdays2027=Array(12).fill(0);
+const calendar2027=Array.from({length:365},(_,i)=>{
+  const date=new Date(Date.UTC(2027,0,i+1)), month=date.getUTCMonth();
+  const key=date.toISOString().slice(5,10), holiday=holidays2027.has(key);
+  const weekday=date.getUTCDay();
+  const work=key==='02-20'||(weekday>0&&weekday<6&&!holiday&&!daysOff2027.has(key));
+  if(work)workdays2027[month]++;
+  return {month,holiday,work,label:key.slice(3)+'.'+key.slice(0,2)};
+});
+function leavePlan(start,end,salary,average){
+  let paid=0,missed=0,lost=0;
+  for(let i=start;i<=end;i++){
+    const day=calendar2027[i];
+    if(!day.holiday)paid++;
+    if(day.work){
+      missed++;
+      lost+=salary/workdays2027[day.month];
+    }
+  }
+  while(start>0&&!calendar2027[start-1].work)start--;
+  while(end+1<calendar2027.length&&!calendar2027[end+1].work)end++;
+  return {paid,missed,rest:end-start+1,range:calendar2027[start].label+'–'+calendar2027[end].label,
+    pay:average*paid,delta:average*paid-lost};
+}
+function leaveEstimate(){
+  const money=s=>/^\d{1,10}([,.]\d{1,2})?$/.test(s.replace(/\s/g,''))?Number(s.replace(/\s/g,'').replace(',','.')):NaN;
+  const salary=money($('#salary-month').value),out=$('#leave output');
+  const boxes=all('#leave fieldset'),plans=[];
+  for(const el of all('#leave .breakdown'))el.textContent='';
+  if(!(salary>0)){out.textContent='Укажите положительный оклад в рублях.';return}
+  for(const box of boxes){
+    const [start,end,avg]=box.querySelectorAll('input');
+    const average=avg.value.trim()?money(avg.value):salary/29.3;
+    if(!(average>0)){out.textContent='Проверьте средний заработок или оставьте поле пустым.';return}
+    if(!start.value||!end.value||!start.validity.valid||!end.validity.valid||start.value>end.value){
+      out.textContent='Выберите даты внутри 2027 года в порядке от первой к последней.';return;
+    }
+    const index=input=>(input.valueAsNumber-Date.UTC(2027,0,1))/86400000;
+    const plan=leavePlan(index(start),index(end),salary,average);
+    if(!plan.missed){out.textContent='Включите в каждый вариант хотя бы один рабочий день.';return}
+    plans.push(plan);
+  }
+  const forms={one:'день',few:'дня',many:'дней'},plural=new Intl.PluralRules('ru');
+  const days=n=>n+' '+forms[plural.select(n)];
+  plans.forEach((p,i)=>{
+    boxes[i].querySelector('.breakdown').textContent='Отдых '+p.range+' · '+days(p.rest)+' подряд'+
+      '\nДней отпуска — '+p.paid+'\nРабочих дней пропущено — '+p.missed+
+      '\nОтпускные — '+rub(Math.round(p.pay))+'\nИзменение дохода — '+
+      (Math.round(p.delta)>0?'+':'')+rub(Math.round(p.delta)||0);
+  });
+  const [a,b]=plans,diff=Math.round(a.delta-b.delta);
+  out.textContent=(diff?'Вариант '+(diff>0?'А':'Б')+' даст на '+rub(Math.abs(diff))+' больше.':'По деньгам одинаково.')+
+    (a.paid===b.paid?' Расход дней отпуска одинаков.':' Вариант '+(a.paid<b.paid?'А':'Б')+
+      ' сохранит '+days(Math.abs(a.paid-b.paid))+' отпуска.')+
+    (a.rest===b.rest?' Длительность отдыха одинакова.':'');
+}
 function loanEstimate(){
   const [balance,rate,period,extra]=all('#loan input').map(el=>el.value.trim());
   const out=$('#loan output'),plans=$('#loan .comparison');
@@ -289,7 +376,7 @@ function estimate(){
     out.textContent+=' Остаток без экономии в этом году — '+rub(payment-used)+'. Если договор позволяет, сравните с оплатой этой части в январе при наличии дохода и свободного лимита в 2027 году.';
   }
 }
-for(const [id,calculate] of [['loan',loanEstimate],['care',careEstimate],['tax',estimate]]){
+for(const [id,calculate] of [['leave',leaveEstimate],['loan',loanEstimate],['care',careEstimate],['tax',estimate]]){
   const box=$('#'+id);
   box.oninput=calculate;
   $('#'+id+'-toggle').onclick=()=>{
@@ -350,6 +437,10 @@ $('#reset').onclick=()=>{
 function follow(){
   const id=location.hash.slice(1), el=document.getElementById(id);
   if(id==='check'){showCheck(true);return}
+  if(el?.matches('.calculator')){
+    if(el.hidden)$('#'+id+'-toggle').click();
+    el.scrollIntoView();return;
+  }
   if(!el||!el.matches('details,section'))return;
   if(el.hidden||el.parentNode.hidden)reset();
   if(el.matches('details'))el.open=true;

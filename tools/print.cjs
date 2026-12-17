@@ -19,7 +19,40 @@ const assert = require('node:assert/strict');
     await page.locator('input[type=search]').fill('ИИС-3');
     assert.ok(await page.locator('details[id="c-39.5"]').isVisible());
     await page.locator('#reset').click();
+    await page.goto(file+'#leave');
+    const leave=async()=> (await page.locator('#leave').innerText()).replace(/\s/g,'');
+    assert.deepEqual(await page.evaluate(()=>workdays2027),[15,19,22,22,19,21,22,22,22,21,20,22]);
+    assert.match(await leave(),/30\.10–07\.11.*9днейподряд.*отпуска—3.*12287₽.*-5713₽.*отпуска—6.*24573₽.*\+6573₽.*Бдастна12287₽.*Асохранит3дняотпуска/);
+    const annualPlan = await page.evaluate(()=>{
+      const ranges=[['02-20','02-20'],['05-04','05-07'],['06-15','06-15'],['07-05','07-18'],['08-16','08-20'],['11-01','11-03']];
+      const index=day=>(Date.parse('2027-'+day)-Date.UTC(2027,0,1))/86400000;
+      const trips=ranges.map(([a,b])=>leavePlan(index(a),index(b),120000,120000/29.3));
+      return ['paid','missed','rest','delta'].map(key=>Math.round(trips.reduce((sum,p)=>sum+p[key],0)));
+    });
+    assert.deepEqual(annualPlan,[28,24,52,-22436]);
+    const dates=page.locator('#leave input[type=date]');
+    async function setLeave(i,from,to){
+      await dates.nth(i*2).fill('2027-'+from);
+      await dates.nth(i*2+1).fill('2027-'+to);
+    }
+    await setLeave(0,'01-18','01-24');
+    await setLeave(1,'07-05','07-11');
+    assert.match(await leave(),/Бдастна12727₽/);
+    await setLeave(0,'02-20','02-20');
+    await setLeave(1,'05-04','05-07');
+    assert.match(await leave(),/20\.02–23\.02.*-2220₽.*01\.05–10\.05.*-8881₽/);
+    await setLeave(0,'06-30','07-01');
+    await page.locator('#leave fieldset input[inputmode=decimal]').first().fill('4000,50');
+    assert.match(await leave(),/8001₽.*-3168₽/);
+    await setLeave(0,'11-04','11-07');
+    assert.match(await leave(),/хотябыодинрабочийдень/);
+    await setLeave(0,'11-07','11-01');
+    assert.match(await leave(),/Выберитедаты/);
+    await page.locator('#salary-month').fill('');
+    assert.match(await leave(),/Укажитеположительныйоклад/);
+    assert.equal(await page.locator('#leave .breakdown').first().textContent(),'');
     await page.locator('#loan-toggle').click();
+    assert.ok(await page.locator('#leave').isHidden());
     const loan = async () => (await page.locator('#loan').innerText()).replace(/\s/g,'');
     assert.match(await loan(), /19616₽.*206191₽.*87123₽.*27мес.*119069₽.*41238₽.*36мес.*164953₽.*15693₽.*3923₽/);
     await page.locator('#prepayment').fill('50 000');
@@ -133,6 +166,12 @@ const assert = require('node:assert/strict');
         await page.locator('#loan').screenshot({path:path.join(process.env.PREVIEW_DIR,'loan-390.png')});
       }
       await page.locator('#loan-toggle').click();
+      await page.locator('#leave-toggle').click();
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'leave overflow '+width);
+      if (process.env.PREVIEW_DIR && width===390) {
+        await page.locator('#leave').screenshot({path:path.join(process.env.PREVIEW_DIR,'leave-390.png')});
+      }
+      await page.locator('#leave-toggle').click();
       await page.evaluate(()=>window.scrollTo(0,0));
     }
     await page.setViewportSize({width:1280,height:900});
