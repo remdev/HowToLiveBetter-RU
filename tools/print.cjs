@@ -19,7 +19,30 @@ const assert = require('node:assert/strict');
     await page.locator('input[type=search]').fill('ИИС-3');
     assert.ok(await page.locator('details[id="c-39.5"]').isVisible());
     await page.locator('#reset').click();
+    await page.goto(file+'#waste');
+    const waste=async()=> (await page.locator('#waste output').innerText()).replace(/\s/g,'');
+    const trip=async(from,to)=>{
+      await page.locator('#waste-start').fill(from);
+      await page.locator('#waste-end').fill(to);
+    };
+    assert.match(await waste(),/160₽.*дней—8.*8из31.*09\.02\.2027/);
+    await trip('2027-01-01','2027-01-07');
+    assert.match(await waste(),/днейотсутствия—5.*шесть/);
+    await trip('2027-01-28','2027-02-04');
+    assert.match(await waste(),/126,43₽.*дней—6.*3из31.*3из28/);
+    await trip('2027-05-31','2027-09-01');
+    await page.locator('#waste-away').fill('3');
+    assert.match(await waste(),/2790₽.*дней—92.*01\.10\.2027/);
+    await page.locator('#waste-fee').fill('930,50');
+    assert.match(await waste(),/2791,5₽/);
+    await page.locator('#waste-away').fill('4');
+    assert.match(await waste(),/Проверьтечисложильцов/);
+    await page.locator('#waste-fee').fill('');
+    assert.match(await waste(),/Укажитеплату/);
+    await trip('2027-02-02','2027-02-01');
+    assert.match(await waste(),/Выберитедаты/);
     await page.goto(file+'#leave');
+    assert.ok(await page.locator('#waste').isHidden());
     const leave=async()=> (await page.locator('#leave').innerText()).replace(/\s/g,'');
     assert.deepEqual(await page.evaluate(()=>workdays2027),[15,19,22,22,19,21,22,22,22,21,20,22]);
     assert.match(await leave(),/30\.10–07\.11.*9днейподряд.*отпуска—3.*12287₽.*-5713₽.*отпуска—6.*24573₽.*\+6573₽.*Бдастна12287₽.*Асохранит3дняотпуска/);
@@ -172,6 +195,12 @@ const assert = require('node:assert/strict');
         await page.locator('#leave').screenshot({path:path.join(process.env.PREVIEW_DIR,'leave-390.png')});
       }
       await page.locator('#leave-toggle').click();
+      await page.locator('#waste-toggle').click();
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'waste overflow '+width);
+      if (process.env.PREVIEW_DIR && width===390) {
+        await page.locator('#waste').screenshot({path:path.join(process.env.PREVIEW_DIR,'waste-390.png')});
+      }
+      await page.locator('#waste-toggle').click();
       await page.evaluate(()=>window.scrollTo(0,0));
     }
     await page.setViewportSize({width:1280,height:900});

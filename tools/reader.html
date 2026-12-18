@@ -66,7 +66,9 @@ dt{color:var(--muted)}dd{margin:0}
 .calculator p{max-width:780px}
 #loan .fields{grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr))}
 #leave .fields{margin-top:16px}
-#leave input{min-width:0}
+#leave input,#waste input{min-width:0}
+#waste .fields label{margin:0}
+#waste output{overflow-wrap:anywhere}
 #leave .breakdown{font-size:15px;white-space:pre-line;font-variant-numeric:tabular-nums;margin:12px 0 0}
 #leave .breakdown:empty{display:none}
 #loan .fields label{margin:0}
@@ -136,7 +138,21 @@ footer{break-inside:avoid}a{color:var(--green)}.grade{print-color-adjust:exact}
 <select id="grade" aria-label="Основание"><option value="">Все основания</option><option value="A">A · Нормы</option><option value="B">B · Разъяснения</option><option value="C">C · Практика</option></select>
 </div>
 <div class="legend">A — закон или руководство · B — разъяснение или исследование · C — практический приём</div>
-<div class="line"><span id="count" aria-live="polite"></span><button id="leave-toggle" aria-expanded="false" aria-controls="leave">Отпуск 2027</button><button id="loan-toggle" aria-expanded="false" aria-controls="loan">Досрочное погашение</button><button id="care-toggle" aria-expanded="false" aria-controls="care">Калькулятор пособия</button><a href="#ch-36">Налоговый календарь</a><button id="tax-toggle" aria-expanded="false" aria-controls="tax">Калькулятор вычета</button><button id="reset">Сбросить фильтры</button></div>
+<div class="line"><span id="count" aria-live="polite"></span><button id="waste-toggle" aria-expanded="false" aria-controls="waste">Вывоз мусора</button><button id="leave-toggle" aria-expanded="false" aria-controls="leave">Отпуск 2027</button><button id="loan-toggle" aria-expanded="false" aria-controls="loan">Досрочное погашение</button><button id="care-toggle" aria-expanded="false" aria-controls="care">Калькулятор пособия</button><a href="#ch-36">Налоговый календарь</a><button id="tax-toggle" aria-expanded="false" aria-controls="tax">Калькулятор вычета</button><button id="reset">Сбросить фильтры</button></div>
+<div class="calculator" id="waste" hidden>
+<h2>Сколько можно вернуть за вывоз мусора?</h2>
+<p>Возьмите из квитанции плату за ТКО за всю квартиру за полный месяц без долгов и перерасчётов. Укажите даты поездки для тех, кто уезжал вместе.</p>
+<div class="fields">
+<label>Выезд из дома<input id="waste-start" type="date" min="2026-01-01" max="2027-12-31" value="2027-01-01"></label>
+<label>Возвращение домой<input id="waste-end" type="date" min="2026-01-01" max="2027-12-31" value="2027-01-10"></label>
+<label>Плата за ТКО в месяц, ₽<input id="waste-fee" inputmode="decimal" value="930"></label>
+<label>Всего жильцов<input id="waste-total" inputmode="numeric" value="3"></label>
+<label>Из них уехали<input id="waste-away" inputmode="numeric" value="2"></label>
+</div>
+<output aria-live="polite" for="waste-start waste-end waste-fee waste-total waste-away"></output>
+<p class="small">Оценка для квартиры с неизменной нормативной платой и числом жильцов в 2026–2027 годах. Учитываем полные дни между выездом и возвращением. Тридцатый день показан без переносов выходных. При годовой корректировке по объёму контейнеров уточните сроки и сумму у исполнителя.</p>
+<a href="#c-15.12">Документы для поездки</a> · <a href="#c-15.13">Отъезд на лето</a> · <a href="#c-15.8">Ошибка в квитанции</a>
+</div>
 <div class="calculator" id="leave" hidden>
 <h2>Когда взять отпуск в 2027 году?</h2>
 <p>Сравните два варианта для пятидневки с выходными в субботу и воскресенье. Укажите даты из заявления. Соседние выходные и праздники добавятся к отдыху автоматически.</p>
@@ -237,6 +253,40 @@ const calendar2027=Array.from({length:365},(_,i)=>{
   if(work)workdays2027[month]++;
   return {month,holiday,work,label:key.slice(3)+'.'+key.slice(0,2)};
 });
+function wasteEstimate(){
+  const out=$('#waste output'),start=$('#waste-start'),end=$('#waste-end');
+  if(!start.value||!end.value||!start.validity.valid||!end.validity.valid||end.value<=start.value){
+    out.textContent='Выберите даты в 2026–2027 годах. Возвращение должно быть позже выезда.';return;
+  }
+  const day=86400000,from=start.valueAsNumber+day,until=end.valueAsNumber;
+  const days=(until-from)/day;
+  if(days<6){
+    out.textContent='Полных дней отсутствия — '+days+'. Для перерасчёта нужно минимум шесть подряд.';return;
+  }
+  const fee=$('#waste-fee').value.replace(/\s/g,'').replace(',','.');
+  const total=$('#waste-total').value.trim(),away=$('#waste-away').value.trim();
+  if(!/^\d{1,8}(\.\d{1,2})?$/.test(fee)||Number(fee)<=0){
+    out.textContent='Укажите плату за полный месяц в рублях и копейках.';return;
+  }
+  if(![total,away].every(s=>/^[1-9]\d{0,3}$/.test(s))||Number(away)>Number(total)){
+    out.textContent='Проверьте число жильцов и уехавших. Нужно указать, сколько человек из общего числа уехали.';return;
+  }
+  const parts=[];
+  let sum=0;
+  // Порог проверяем на всей поездке. У каждого месяца свой знаменатель.
+  for(let t=from;t<until;){
+    const date=new Date(t),next=Date.UTC(date.getUTCFullYear(),date.getUTCMonth()+1,1);
+    const count=(Math.min(next,until)-t)/day,monthDays=new Date(next-day).getUTCDate();
+    const part=Number(fee)*Number(away)/Number(total)*count/monthDays;
+    sum+=part;
+    const label=date.toLocaleDateString('ru-RU',{month:'long',year:'numeric',timeZone:'UTC'});
+    parts.push(label+' · '+count+' из '+monthDays+' дн. · '+rub(Math.round(part*100)/100));
+    t=next;
+  }
+  const deadline=new Date(until+30*day).toLocaleDateString('ru-RU',{timeZone:'UTC'});
+  out.textContent='Можно сэкономить около '+rub(Math.round(sum*100)/100)+'. Полных дней — '+days+
+    '.\n'+parts.join('\n')+'\n30-й день после возвращения — '+deadline+'. Подайте заявление заранее.';
+}
 function leavePlan(start,end,salary,average){
   let paid=0,missed=0,lost=0;
   for(let i=start;i<=end;i++){
@@ -376,7 +426,7 @@ function estimate(){
     out.textContent+=' Остаток без экономии в этом году — '+rub(payment-used)+'. Если договор позволяет, сравните с оплатой этой части в январе при наличии дохода и свободного лимита в 2027 году.';
   }
 }
-for(const [id,calculate] of [['leave',leaveEstimate],['loan',loanEstimate],['care',careEstimate],['tax',estimate]]){
+for(const [id,calculate] of [['waste',wasteEstimate],['leave',leaveEstimate],['loan',loanEstimate],['care',careEstimate],['tax',estimate]]){
   const box=$('#'+id);
   box.oninput=calculate;
   $('#'+id+'-toggle').onclick=()=>{
