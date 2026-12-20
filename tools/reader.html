@@ -65,6 +65,16 @@ dt{color:var(--muted)}dd{margin:0}
 .calculator output{display:block;color:var(--green);background:#edf6f1;border-radius:9px;padding:16px;margin-top:18px;font-variant-numeric:tabular-nums;white-space:pre-line}
 .calculator p{max-width:780px}
 #loan .fields{grid-template-columns:repeat(auto-fit,minmax(min(100%,185px),1fr))}
+#today .actions{gap:6px}
+#today .actions button{font-size:15px;padding:7px 10px}
+#today .actions button[aria-pressed=true]{color:white;background:var(--green)}
+.situations{display:grid;grid-template-columns:32% 1fr;gap:22px;margin-top:18px}
+#choices{display:grid;align-content:start;gap:6px}
+#choices button{text-align:left;font-size:15px;line-height:1.35;padding:9px 12px}
+#choices button[aria-pressed=true]{border-color:var(--green);color:var(--green);background:#edf6f1}
+#step h3{margin:0 0 12px;color:var(--green);font-size:21px;line-height:1.25}
+#step .body{margin:0}
+#step dl{grid-template-columns:110px 1fr}
 #leave .fields{margin-top:16px}
 #leave input,#waste input{min-width:0}
 #waste .fields label{margin:0}
@@ -87,6 +97,9 @@ footer{padding:25px 0;border-top:1px solid var(--line)}
 footer p{max-width:800px}
 .print,[hidden]{display:none!important}
 @media(max-width:740px){
+.situations{grid-template-columns:minmax(0,1fr)}
+#today .actions button{font-size:14px;padding:7px}
+#step{scroll-margin:16px}
 body{padding:0 5%;font-size:16px}nav{font-size:13px;gap:7px}.brand{gap:6px}.brand svg{width:23px}
 nav button{padding:7px 10px}header{padding:28px 0 24px}header>div{max-width:100%}.scene{display:none}
 h1{font-size:46px}.filters{grid-template-columns:1fr 1fr;gap:8px}.search{grid-column:span 2}.filters>*{height:46px;padding:0 8px}.filters .search{padding:0}.search svg{top:12px}
@@ -138,7 +151,20 @@ footer{break-inside:avoid}a{color:var(--green)}.grade{print-color-adjust:exact}
 <select id="grade" aria-label="Основание"><option value="">Все основания</option><option value="A">A · Нормы</option><option value="B">B · Разъяснения</option><option value="C">C · Практика</option></select>
 </div>
 <div class="legend">A — закон или руководство · B — разъяснение или исследование · C — практический приём</div>
-<div class="line"><span id="count" aria-live="polite"></span><button id="waste-toggle" aria-expanded="false" aria-controls="waste">Вывоз мусора</button><button id="leave-toggle" aria-expanded="false" aria-controls="leave">Отпуск 2027</button><button id="loan-toggle" aria-expanded="false" aria-controls="loan">Досрочное погашение</button><button id="care-toggle" aria-expanded="false" aria-controls="care">Калькулятор пособия</button><a href="#ch-36">Налоговый календарь</a><button id="tax-toggle" aria-expanded="false" aria-controls="tax">Калькулятор вычета</button><button id="reset">Сбросить фильтры</button></div>
+<div class="line"><span id="count" aria-live="polite"></span><button id="today-toggle" aria-expanded="false" aria-controls="today">Один шаг на сегодня</button><button id="waste-toggle" aria-expanded="false" aria-controls="waste">Вывоз мусора</button><button id="leave-toggle" aria-expanded="false" aria-controls="leave">Отпуск 2027</button><button id="loan-toggle" aria-expanded="false" aria-controls="loan">Досрочное погашение</button><button id="care-toggle" aria-expanded="false" aria-controls="care">Калькулятор пособия</button><a href="#ch-36">Налоговый календарь</a><button id="tax-toggle" aria-expanded="false" aria-controls="tax">Калькулятор вычета</button><button id="reset">Сбросить фильтры</button></div>
+<div class="calculator" id="today" hidden>
+<h2>Один шаг на сегодня</h2>
+<p>Выберите, что сейчас мешает больше всего. Можно попробовать один совет и вернуться к остальным позже.</p>
+<div class="actions" role="group" aria-label="Что хочется улучшить">
+<button data-topic="04" aria-pressed="true">Время</button>
+<button data-topic="03" aria-pressed="false">Сон</button>
+<button data-topic="22" aria-pressed="false">Спокойствие</button>
+</div>
+<div class="situations">
+<div id="choices" role="group" aria-label="Какая ситуация вам знакома"></div>
+<div id="step" aria-live="polite"></div>
+</div>
+</div>
 <div class="calculator" id="waste" hidden>
 <h2>Сколько можно вернуть за вывоз мусора?</h2>
 <p>Возьмите из квитанции плату за ТКО за всю квартиру за полный месяц без долгов и перерасчётов. Укажите даты поездки для тех, кто уезжал вместе.</p>
@@ -426,7 +452,36 @@ function estimate(){
     out.textContent+=' Остаток без экономии в этом году — '+rub(payment-used)+'. Если договор позволяет, сравните с оплатой этой части в январе при наличии дохода и свободного лимита в 2027 году.';
   }
 }
-for(const [id,calculate] of [['waste',wasteEstimate],['leave',leaveEstimate],['loan',loanEstimate],['care',careEstimate],['tax',estimate]]){
+// Показываем тот же текст и ограничения, что в главе. Ответы самопроверки не меняем.
+function showStep(button){
+  const card=document.getElementById('c-'+button.dataset.card);
+  const title=document.createElement('h3');
+  const heading=card.querySelector('summary');
+  title.append(heading.children[1].textContent+' ',heading.querySelector('.grade').cloneNode(true));
+  $('#step').replaceChildren(title,card.querySelector('.body').cloneNode(true));
+  for(const item of all('#choices button'))item.setAttribute('aria-pressed',String(item===button));
+}
+function showTopic(topic){
+  for(const item of all('#today [data-topic]'))item.setAttribute('aria-pressed',String(item.dataset.topic===topic));
+  const options=all('#check input').filter(el=>el.value.startsWith(topic+'.'));
+  const buttons=options.map(el=>{
+    const button=document.createElement('button');
+    button.dataset.card=el.value;
+    button.textContent=el.parentElement.textContent;
+    button.onclick=()=>{
+      showStep(button);
+      if(matchMedia('(max-width:740px)').matches)$('#step').scrollIntoView({block:'nearest'});
+    };
+    return button;
+  });
+  $('#choices').replaceChildren(...buttons);
+  showStep(buttons[0]);
+}
+for(const button of all('#today [data-topic]'))button.onclick=()=>showTopic(button.dataset.topic);
+function openToday(){
+  if(!$('#choices button'))showTopic('04');
+}
+for(const [id,calculate] of [['today',openToday],['waste',wasteEstimate],['leave',leaveEstimate],['loan',loanEstimate],['care',careEstimate],['tax',estimate]]){
   const box=$('#'+id);
   box.oninput=calculate;
   $('#'+id+'-toggle').onclick=()=>{

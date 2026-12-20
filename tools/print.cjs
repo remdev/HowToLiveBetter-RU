@@ -19,7 +19,30 @@ const assert = require('node:assert/strict');
     await page.locator('input[type=search]').fill('ИИС-3');
     assert.ok(await page.locator('details[id="c-39.5"]').isVisible());
     await page.locator('#reset').click();
+    await page.goto(file+'#today');
+    await page.waitForSelector('#today:visible');
+    const seen=new Set();
+    for (const [topic,count] of [['04',6],['03',7],['22',6]]) {
+      await page.locator('[data-topic="'+topic+'"]').click();
+      const choices=page.locator('#choices button');
+      assert.equal(await choices.count(),count);
+      for (const button of await choices.all()) {
+        await button.click();
+        const id=await button.getAttribute('data-card');
+        assert.ok(id.startsWith(topic+'.'));
+        seen.add(id);
+        assert.equal(await page.locator('#step .body').innerHTML(),
+                     await page.locator('details[id="c-'+id+'"] .body').innerHTML());
+        assert.equal(await page.locator('#choices [aria-pressed=true]').count(),1);
+      }
+    }
+    assert.equal(seen.size,19);
+    assert.equal(await page.locator('#check input:checked').count(),0);
+    await page.locator('#step .perma').click();
+    await page.waitForSelector('details[id="c-22.10"][open]');
+    await page.locator('#reset').click();
     await page.goto(file+'#waste');
+    assert.ok(await page.locator('#today').isHidden());
     const waste=async()=> (await page.locator('#waste output').innerText()).replace(/\s/g,'');
     const trip=async(from,to)=>{
       await page.locator('#waste-start').fill(from);
@@ -201,6 +224,14 @@ const assert = require('node:assert/strict');
         await page.locator('#waste').screenshot({path:path.join(process.env.PREVIEW_DIR,'waste-390.png')});
       }
       await page.locator('#waste-toggle').click();
+      await page.locator('#today-toggle').click();
+      await page.locator('[data-topic="03"]').click();
+      await page.locator('[data-card="03.11"]').click();
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'today overflow '+width);
+      if (process.env.PREVIEW_DIR) {
+        await page.locator('#today').screenshot({path:path.join(process.env.PREVIEW_DIR,'today-'+width+'.png')});
+      }
+      await page.locator('#today-toggle').click();
       await page.evaluate(()=>window.scrollTo(0,0));
     }
     await page.setViewportSize({width:1280,height:900});
